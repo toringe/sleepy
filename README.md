@@ -25,7 +25,19 @@ After that it works in airplane mode. Playback continues when the phone is locke
 
 ## Adding a track
 
-Requirements: a Mac with Node 20+ (uses the built-in `afinfo` and `sips`). The audio should be an `.m4a` (AAC) file, ideally loudness-matched to −20 LUFS like the others.
+Requirements: a Mac with Node 20+ (uses the built-in `afinfo` and `sips`) and ffmpeg. The audio should be an `.m4a` (AAC) file, loudness-matched to −20 LUFS like the others. To prepare a source recording the way the existing tracks were made (trim, fades, loudness, AAC 192 kbps):
+
+```sh
+D=$(ffprobe -v error -select_streams a:0 -show_entries stream=duration -of csv=p=0 "Source.mp4")
+ffmpeg -y -ss 6 -i "Source.mp4" -vn -map 0:a:0 \
+  -af "afade=t=in:st=0:d=1,afade=t=out:st=$(echo "$D - 6 - 30" | bc -l):d=30,volume=-5.85dB" \
+  -c:a aac_at -b:a 192k -movflags +faststart -map_metadata -1 "Out.m4a"
+```
+
+- The example starts 6 s into the source; change `-ss` (and the `st` math) to taste.
+- Trimmed tracks get a 1 s fade-in (no click at the cut) and a slow 30 s fade-out at the end.
+- `volume=-5.85dB` fits a −14.15 LUFS source. Measure yours (`ffmpeg -i Out.m4a -af loudnorm=print_format=json -f null /dev/null`) and use −20 − `input_i` as the gain, then re-check the result.
+- `aac_at` is Apple's AAC encoder; 192 kbps, `+faststart` and stripped metadata match the published tracks.
 
 A session with **one** sound (no label is shown):
 
@@ -44,7 +56,7 @@ node tools/add-track.mjs --session unwind --title "Unwind the Day" --group falli
 ```
 
 - `--group` is `falling-asleep` or `back-to-sleep`.
-- `--cover` is required the first time a session is added (any large JPG; it is resized).
+- `--cover` is required the first time a session is added (any large JPG or AVIF; it is resized).
 - Running it again for the same `--session` and `--sound` replaces that track.
 - The password is asked for (hidden). For scripts you can set `SLEEPY_PASSWORD` instead.
 
