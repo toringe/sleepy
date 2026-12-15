@@ -83,6 +83,21 @@
           "bytes": 51487750
         }
       ]
+    },
+    {
+      "id": "silence",
+      "title": "Silence Your Mind",
+      "group": "falling-asleep",
+      "cover": "silence",
+      "sounds": [
+        {
+          "id": "music",
+          "label": null,
+          "file": "audio/silence-music.08281a17.enc",
+          "duration": 2146.2,
+          "bytes": 51881997
+        }
+      ]
     }
   ]
 }
